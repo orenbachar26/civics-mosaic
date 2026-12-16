@@ -1721,7 +1721,13 @@ function showSummary() {
 const bgCache = new Map();
 function bgOf(sc) { const key = sc.id + '@' + K.toFixed(3); if (!bgCache.has(key)) { const [c, x] = mkCanvas(W, H, K); sc.bg(x); bgCache.set(key, c); } return bgCache.get(key); }
 let lastT = performance.now();
+let frameErr = 0;
 function frame(now) {
+  try { drawFrame(now); frameErr = 0; }
+  catch (e) { if (frameErr++ < 3) console.error('frame', e); try { g = cv.getContext('2d'); bgCache.clear(); } catch (e2) {} }
+  requestAnimationFrame(frame);
+}
+function drawFrame(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; tNow = now / 1000;
   const sc = (mode === 'title') ? titleScene : curScene;
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bgOf(sc), 0, 0, cv.width, cv.height);
@@ -1755,7 +1761,6 @@ function frame(now) {
       poly(g, [[3 + bob, ay], [9 + bob, ay - 5.5], [9 + bob, ay - 2.2], [15 + bob, ay - 2.2], [15 + bob, ay + 2.2], [9 + bob, ay + 2.2], [9 + bob, ay + 5.5]], col);
     }
   }
-  requestAnimationFrame(frame);
 }
 function blinkNow(k) { if (!blinkAt[k]) blinkAt[k] = tNow + 2 + Math.random() * 4; if (tNow > blinkAt[k] + .14) blinkAt[k] = tNow + 2 + Math.random() * 4; return tNow > blinkAt[k]; }
 function drawNpc(h) {
@@ -1779,6 +1784,9 @@ function fit() {
   if (Math.abs(nk - K) > .02 || cv.width !== Math.round(W * nk)) { K = nk; cv.width = Math.round(W * K); cv.height = Math.round(H * K); g = cv.getContext('2d'); bgCache.clear(); }
 }
 window.addEventListener('resize', fit);
+cv.addEventListener('contextlost', e => { e.preventDefault(); bgCache.clear(); });
+cv.addEventListener('contextrestored', () => { g = cv.getContext('2d'); bgCache.clear(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { bgCache.clear(); fit(); } });
 window.addEventListener('orientationchange', () => setTimeout(fit, 200));
 document.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && mode !== 'puzzle' && !$('#gm').classList.contains('on') && dlgBusy()) { e.preventDefault(); advanceDialog(); } if (e.key === 'Escape') hideVerbs(); });
 
