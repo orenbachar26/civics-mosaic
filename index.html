@@ -1319,13 +1319,14 @@ function tryExit() {
 function goScene(i, first) {
   inputLock = true; $('#fade').classList.add('on');
   setTimeout(() => {
-    ST.scene = i; curScene = SCENES[i];
-    const e = curScene.entry; player.x = player.tx = e[0]; player.y = player.ty = e[1]; player.walking = false; player.dir = -1;
-    ST.x = player.x; ST.y = player.y; save();
-    playTune(curScene.tune[0], curScene.tune[1]);
+    try {
+      ST.scene = i; curScene = SCENES[i];
+      const e = curScene.entry; player.x = player.tx = e[0]; player.y = player.ty = e[1]; player.walking = false; player.dir = -1;
+      ST.x = player.x; ST.y = player.y; save();
+      playTune(curScene.tune[0], curScene.tune[1]);
+    } catch (err) { console.error('goScene', err); }
     $('#fade').classList.remove('on'); inputLock = false;
-    objective();
-    if (!first) { toast('📍', curScene.title); onEnterScene(i); }
+    try { objective(); if (!first) { toast('📍', curScene.title); onEnterScene(i); } } catch (err) { console.error('enter', err); }
   }, 400);
 }
 function showVerbs(h, e) {
@@ -1719,12 +1720,12 @@ function showSummary() {
 
 /* ---------- לולאת הציור ---------- */
 const bgCache = new Map();
-function bgOf(sc) { const key = sc.id + '@' + K.toFixed(3); if (!bgCache.has(key)) { const [c, x] = mkCanvas(W, H, K); sc.bg(x); bgCache.set(key, c); } return bgCache.get(key); }
+function bgOf(sc) { const key = sc.id + '@' + K.toFixed(3); if (!bgCache.has(key)) { if (bgCache.size > 1) bgCache.clear(); const [c, x] = mkCanvas(W, H, K); sc.bg(x); bgCache.set(key, c); } return bgCache.get(key); }
 let lastT = performance.now();
 let frameErr = 0;
 function frame(now) {
   try { drawFrame(now); frameErr = 0; }
-  catch (e) { if (frameErr++ < 3) console.error('frame', e); try { g = cv.getContext('2d'); bgCache.clear(); } catch (e2) {} }
+  catch (e) { if (frameErr++ < 3) console.error('frame', e); if (frameErr === 30) { try { $('#objective').textContent = '⚠ תקלת תצוגה: ' + ((e && e.message) || e) + ' – נסו לרענן'; } catch (e3) {} } try { g = cv.getContext('2d'); bgCache.clear(); } catch (e2) {} }
   requestAnimationFrame(frame);
 }
 function drawFrame(now) {
@@ -1780,7 +1781,7 @@ function fit() {
   const s = Math.min(avW / W, avH / H);
   const cw = Math.floor(W * s), ch = Math.floor(H * s);
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
-  const nk = clamp(cw * (window.devicePixelRatio || 1) / W, 1, 8);
+  const nk = clamp(cw * (window.devicePixelRatio || 1) / W, 1, 3);
   if (Math.abs(nk - K) > .02 || cv.width !== Math.round(W * nk)) { K = nk; cv.width = Math.round(W * K); cv.height = Math.round(H * K); g = cv.getContext('2d'); bgCache.clear(); }
 }
 window.addEventListener('resize', fit);
