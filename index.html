@@ -901,7 +901,8 @@ const QUIPS = {
 };
 
 /* ---------- סצנות ---------- */
-const exitPiece = (p, label, no) => ({ x: 24, y: 180, label, ok: () => has(p), no });
+const PIECE_NEXT = { pA: 1, pB: 2, pC: 3, pD: 4, pE: 5 };
+const exitPiece = (p, label, no) => ({ x: 24, y: 180, to: PIECE_NEXT[p], label, ok: () => has(p), no });
 const SCENES = [
   { id: 'airport', title: 'נתב״ג – אולם הנוסעים הנכנסים', tune: ['explore', 0], bg: bgAirport, floor: [150, 194], entry: [292, 180],
     exit: exitPiece('pA', 'אל העיר העתיקה בירושלים', 'עוד לא קיבלתם את האריח מנתב״ג. עזרו למישל ולעומר.'),
@@ -1317,6 +1318,7 @@ function tryExit() {
   SFX.door(); goScene(ex.to);
 }
 function goScene(i, first) {
+  if (!SCENES[i]) i = SCENES[ST.scene] ? ST.scene : 0;
   inputLock = true; $('#fade').classList.add('on');
   setTimeout(() => {
     try {
